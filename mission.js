@@ -1,14 +1,23 @@
 (() => {
     const timer = new MissionTimer();
     const scene = new SpaceVisualizer();
-    const dock = document.getElementById('dock');
+    const station = new Anchorage(scene);
+    const radio = document.querySelector('#radio');
+    const visitors = new Visitors(radio);
+    function sizeRadio() {
+        radio.width = innerWidth;
+        radio.height = innerHeight;
+    }
+    sizeRadio();
+    window.addEventListener('resize',sizeRadio);
+    document.getElementById('sos').onclick = () => visitors.request();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const chime = setupAudio();
-    let launchTime = -Infinity, previous, lastFrame = 0, lastStation = -Infinity;
+    let previous, lastFrame = 0;
     const render = setupConsole({
         launch(settings) {
             timer.launch(settings, Date.now());
-            launchTime = performance.now();
+
             refresh();
         },
         pause() { timer.pause(Date.now()); refresh(); },
@@ -19,12 +28,13 @@
 
     function refresh() {
         const state = timer.tick(Date.now());
-        if (state.phase !== previous?.phase || state.round !== previous?.round) {
-            if (state.phase !== 'dock') chime(state.phase);
-            if (state.phase === 'rest') scene.callRefuelShip();
+        const changed = state.phase !== previous?.phase || state.round !== previous?.round;
+        if (changed || state.paused !== previous?.paused) {
+            if (changed && state.phase !== 'dock') chime(state.phase);
+            if (state.phase === 'rest' && !state.paused) scene.callRefuelShip();
             else if (!timer.active) scene.refuelShip = null;
             else if (scene.refuelShip) scene.refuelShip.state = 'departing';
-            lastStation = -Infinity;
+
         }
         const mm = String(Math.floor(state.remaining / 60)).padStart(2, '0');
         const ss = String(state.remaining % 60).padStart(2, '0');
@@ -36,24 +46,20 @@
         previous = state;
     }
 
+
     function frame(now) {
-        const progress = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - launchTime) / 1400));
-        const atStation = !timer.active || progress < 1;
-        dock.hidden = !atStation;
-        scene.canvas.hidden = atStation;
-        if (atStation) {
-            if (now - lastStation >= (reduced.matches ? Infinity : 32)) {
-                drawDock(dock, reduced.matches ? 0 : now / 1000, timer.active ? progress : 0);
-                lastStation = now;
-            }
-        } else if (now - lastFrame >= 1000 / 60 - .5) {
-            if (!timer.paused && !reduced.matches) scene.update(Math.min(100, now - lastFrame));
-            scene.draw();
+        const dt = Math.min(75,now-lastFrame);
+        if (dt >= 15) {
             lastFrame = now;
+            station.move(now,dt,!timer.active || timer.paused,reduced.matches);
+            if (!reduced.matches) scene.update(dt);
+            scene.draw();
+            station.draw(reduced.matches ? 0 : now);
+            visitors.ctx.clearRect(0,0,radio.width,radio.height);
+            visitors.frame(now);
         }
         requestAnimationFrame(frame);
     }
-    window.addEventListener('resize', () => { lastStation = -Infinity; });
     document.addEventListener('visibilitychange', refresh);
     refresh();
     setInterval(refresh, 250);

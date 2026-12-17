@@ -49,11 +49,13 @@ function setupConsole(actions) {
     byId('skip').onclick = () => actions.skip();
     byId('return').onclick = () => actions.dock();
 
+    byId('resume').onclick = () => actions.pause();
     let previous;
     return function render({phase, paused, remaining, round, rounds, task, fuel}) {
-        const docked = phase === 'dock';
+        const docked = phase === 'dock' || paused;
+        const mode = paused ? 'paused' : phase;
         const done = phase === 'done';
-        if (previous !== phase) {
+        if (previous !== mode) {
             byId('planner').hidden = !docked;
             byId('hud').hidden = docked;
             byId('petToggle').hidden = docked || done;
@@ -61,10 +63,13 @@ function setupConsole(actions) {
             if (docked) preview();
             if (previous && (docked || previous === 'dock' || done)) {
                 window.scrollTo(0, 0);
-                byId(docked ? 'launch' : done ? 'return' : 'pause').focus({preventScroll:true});
+                byId(paused ? 'resume' : docked ? 'launch' : done ? 'return' : 'pause').focus({preventScroll:true});
             }
-            previous = phase;
+            previous = mode;
         }
+        byId('resume').hidden = !paused;
+        write('launch', paused ? 'Start new flight' : 'Undock & focus');
+        if (paused) write('resume', 'Resume ' + (phase === 'rest' ? 'break' : 'focus') + ' · ' + Math.floor(remaining/60) + ':' + String(remaining%60).padStart(2,'0'));
         if (docked) return;
         const label = done ? 'Flight complete' : phase === 'rest' ? 'Break' : 'Focus';
         write('phase', label + (paused ? ' · Paused' : ''));

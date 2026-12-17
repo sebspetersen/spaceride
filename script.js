@@ -18,64 +18,6 @@ class SpaceVisualizer {
         // Particle system for ship trail
         this.particles = [];
         this.setupEventListeners();
-        // Friendly ship encounter system
-        this.friendlyShipTimer = 0;
-        this.nextFriendlyShipTime = this.getRandomFriendlyShipTime();
-        this.friendlyShip = null;
-        this.greetingMessages = [
-            "Hey there! Saw your ship and thought, 'Finally, someone else who didn't get lost!' Fly safe!",
-            "Greetings, space pals! Your thrusters are glowing—did you polish them just for us?",
-            "Whoa, another ship! You're not a mirage from too much cosmic dust, right?",
-            "Hello! We're just cruising—your ship's so cool, we had to say hi before we vanish!",
-            "Fancy seeing you here! Wanna trade space snacks before we jet off?",
-            "Hey, nice hull! We're on a galaxy tour—mind if we snap a selfie with you?",
-            "Greetings, fellow wanderers! You're the best surprise since we dodged that asteroid.",
-            "Wow, your ship's sleek! Did it come with a manual, or are you just that good?",
-            "Hello from across the stars! We're friendly—promise we won't abduct your robots.",
-            "Caught your signal mid-flight—had to stop by and compliment your stellar vibe!",
-            "Space is huge, but you've made it cozier. Catch you on the next orbit!",
-            "Hey, your ship's lights are dazzling! Are you throwing a cosmic dance party?",
-            "Greetings! We're explorers too—got any hot tips for dodging space traffic?",
-            "Nice to meet you! No invasion here—just admiring your shiny ride.",
-            "Whoa, another ship! You're not a space billboard advertising wormhole tours, are you?",
-            "Hello! We come bearing good vibes—low on fuel, though, so we're off soon!",
-            "Your ship's awesome! Did you design it, or is it standard issue for cool pilots?",
-            "Hey, space friend! Your trajectory's so smooth, we're jealous—teach us?",
-            "We're on a cosmic joyride—wanna sync up for a quick spin around that moon?",
-            "Greetings! You're the first friendly face we've seen since the last galaxy!",
-            "Nice ship! We're charting stars—seen any funky pulsars worth a detour?",
-            "Hey, your exhaust trail's epic! It's like a comet decided to say hello.",
-            "Hello! Just passing through—your ship's too cool not to give a shoutout.",
-            "We're friendly, promise! Not here to snatch your cargo—just your compliments.",
-            "Your ship's got swagger! Ever thought of leading a space parade?",
-            "Greetings! We're racing a supernova—wanna join, or are you chilling here?",
-            "Hey, space can be dull—thanks for making our flyby way more fun!",
-            "We're on a stellar road trip—got any must-see nebulae to recommend?",
-            "Hello! Your lights are blinking like a disco—can we join the party?",
-            "Wow, your flight path's flawless! We're taking notes before we zoom off.",
-            "We're spreading cheer across the cosmos—you're our latest VIP stop!",
-            "Greetings! You shine brighter than that star over there—nice work!",
-            "Hey, we're hunting the galaxy's best space tea—got any brewing secrets?",
-            "Your ship's a masterpiece! Can we sketch it before we blast away?",
-            "Hello! We're on a treasure hunt—seen any lost meteors floating around?",
-            "We're friendly travelers—just checking you're not a space ninja in disguise!",
-            "Hey, your ship's vibe is magnetic! Wanna form a fleet for a day?",
-            "Greetings! We're logging weird space stuff—got any odd sightings to share?",
-            "Nice to see you! We're taking a break from dodging debris—tough gig!",
-            "Your ship's wake is hypnotic—like a cosmic wave saying 'hi' back.",
-            "Hello! We're swinging by—got a quick space pun to trade before we go?",
-            "We're on an adventure—you're the coolest discovery since that glowing cloud!",
-            "Greetings, space ace! Your energy signal's off the charts—well done!",
-            "Hey, we're seeking epic views—know a good spot to watch the stars?",
-            "Your ship's glow lights up the void—thanks for making our day brighter!",
-            "Hello! We're peaceful—don't tempt us with a race, though, we're too slow!",
-            "We're beaming kindness your way—consider this a cosmic high-five!",
-            "Your ship's style is unreal! Should we start a space fashion trend?",
-            "Greetings! We're chasing life's mysteries—got a riddle for us before we fly?",
-            "Hey, space is better with you in it—stay awesome till we meet again!"
-        ];
-        
-        // Add space pet
         this.pet = null;
         this.petButton = document.getElementById("petToggle");
     }
@@ -97,7 +39,7 @@ class SpaceVisualizer {
             stars.push({
                 x: Math.random() * this.canvas.width,
                 y: Math.random() * this.canvas.height,
-                size: Math.random() * 1.1 + .3,
+                size: Math.random() * 2 + 1,
                 speed: Math.random() * 3 + 1
             });
         }
@@ -175,7 +117,7 @@ class SpaceVisualizer {
     update(deltaTime) {
         // Update stars
         this.stars.forEach(star => {
-            star.x -= star.speed;
+            star.x -= star.speed * (this.safe ? .12 : 1);
             if (star.x < 0) {
                 star.x = this.canvas.width;
                 star.y = Math.random() * this.canvas.height;
@@ -198,15 +140,12 @@ class SpaceVisualizer {
         });
         
         // Update spaceship (with obstacle avoidance)
-        this.spaceship.update(this.obstacles);
+        if (!this.safe) this.spaceship.update(this.obstacles);
         
         // Update particles
         this.updateParticles();
         // Update refuel ship if present
         this.updateRefuelShip();
-        
-        // Update friendly ship encounters
-        this.updateFriendlyShip(deltaTime);
         
         // Update pet if present
         if (this.pet) {
@@ -215,7 +154,8 @@ class SpaceVisualizer {
     }
     
     draw() {
-        drawDock.drawOrbit(this.ctx);
+        this.ctx.fillStyle = '#000';
+        this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
 
         // Draw stars
         this.ctx.fillStyle = '#FFF';
@@ -239,11 +179,6 @@ class SpaceVisualizer {
             this.refuelShip.draw(this.ctx);
         }
         
-        // Draw friendly ship if present
-        if (this.friendlyShip) {
-            this.friendlyShip.draw(this.ctx);
-        }
-        
         // Draw pet if present
         if (this.pet) {
             this.pet.draw(this.ctx);
@@ -252,7 +187,7 @@ class SpaceVisualizer {
     
     updateParticles() {
         // Generate new particles at the spaceship's position
-        if (Math.random() < 0.3) {  // Don't generate too many particles
+        if (!this.spaceship.moored && Math.random() < 0.3) {  // Don't generate too many particles
             const centerY = this.spaceship.y + this.spaceship.height / 2;
             
             // Create different types of particles
@@ -332,43 +267,6 @@ class SpaceVisualizer {
         }
     }
     
-    // Add a notification method to show completion alert
-    getRandomFriendlyShipTime() {
-        // Return a value between 60 and 600 seconds (1-10 minutes)
-        return Math.floor(Math.random() * 540) + 60;
-    }
-    
-    // Add this method to update friendly ships
-    updateFriendlyShip(deltaTime) {
-        // If no friendly ship is active, check if it's time to spawn one
-        if (!this.friendlyShip) {
-            this.friendlyShipTimer += deltaTime / 1000; // Convert milliseconds to seconds
-            
-            if (this.friendlyShipTimer >= this.nextFriendlyShipTime) {
-                // Time to spawn a friendly ship!
-                this.spawnFriendlyShip();
-                this.friendlyShipTimer = 0;
-                this.nextFriendlyShipTime = this.getRandomFriendlyShipTime();
-                console.log("Spawned friendly ship naturally, next in " + this.nextFriendlyShipTime + " seconds");
-            }
-        } else {
-            // Update existing friendly ship
-            this.friendlyShip.update(this.spaceship);
-            
-            // Check if it's time for the ship to leave
-            if (this.friendlyShip.state === 'departed' && this.friendlyShip.x > this.canvas.width + 200) {
-                this.friendlyShip = null;
-            }
-        }
-    }
-    
-    // Add this method to spawn a friendly ship
-    spawnFriendlyShip() {
-        const shipY = this.spaceship.y - Math.random() * 100 + 50; // Random position near player
-        const message = this.greetingMessages[Math.floor(Math.random() * this.greetingMessages.length)];
-        this.friendlyShip = new FriendlyShip(-200, shipY, this.canvas, message);
-    }
-    
     togglePet() {
         if (!this.pet) {
             // Create a new pet
@@ -402,25 +300,53 @@ class Spaceship {
     constructor(x, y, canvas) {
         this.x = x;
         this.y = y;
-        this.width = 90;
+        this.width = 60;
         this.height = 30;
         this.canvas = canvas;
         this.speed = 4;
         this.targetY = y;
-        
+
+        // Create spaceship image from data URL
+        this.image = new Image();
+        this.image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60">
+            <!-- Ship body -->
+            <path d="M 20,30 L 40,10 L 90,10 L 110,30 L 90,50 L 40,50 Z" fill="#B0C4DE" stroke="#506070" />
+            <!-- Cockpit -->
+            <ellipse cx="80" cy="30" rx="20" ry="12" fill="#4682B4" />
+            <!-- Window highlight -->
+            <ellipse cx="75" cy="25" rx="10" ry="5" fill="rgba(255,255,255,0.3)" />
+            <!-- Wings -->
+            <path d="M 50,10 L 70,0 L 90,10" fill="#708090" />
+            <path d="M 50,50 L 70,60 L 90,50" fill="#708090" />
+            <!-- Engine -->
+            <rect x="10" y="20" width="10" height="20" fill="#707070" rx="2" />
+        </svg>
+        `);
+        this.imageLoaded = false;
+        this.image.onload = () => {
+            this.imageLoaded = true;
+        };
+
+        // Thruster animation properties
         this.thrusterFlicker = 0;
+
+        // Fallback colors
+        this.metalColor = '#B0C4DE';
+        this.windowColor = '#4682B4';
+        this.thrusterColor = '#FFA500';
 
         // Add time property for natural oscillation
         this.time = 0;
         this.oscillationSpeed = 0.02;
         this.oscillationAmount = 0.3; // Very subtle movement
-        
+
         // Add out of fuel state
         this.outOfFuel = false;
         this.rotationWhenOutOfFuel = 0;
         this.slowdownFactor = 1.0; // Will decrease when out of fuel
     }
-    
+
     update(obstacles) {
         // If out of fuel, spin slowly and decrease speed
         if (this.outOfFuel) {
@@ -431,16 +357,16 @@ class Spaceship {
             this.rotationWhenOutOfFuel = 0;
             this.slowdownFactor = 1.0;
         }
-        
+
         // Track time for oscillation
         this.time += this.oscillationSpeed;
-        
+
         // Apply gravitational forces from black holes
         let gravitationalForce = { x: 0, y: 0 };
-        
+
         // Track any active nebula effects
         let activeNebulaEffect = null;
-        
+
         obstacles.forEach(obstacle => {
             if (obstacle instanceof BlackHoleRemnant) {
                 const force = obstacle.applyGravitationalForce(this);
@@ -454,16 +380,16 @@ class Spaceship {
                 }
             }
         });
-        
+
         // Apply the gravitational force to the ship's movement
         this.y += gravitationalForce.y * 5; // Amplify the effect for visibility
-        
+
         // Apply nebula effects if active
         if (activeNebulaEffect) {
             // Modify ship controls based on nebula effect
             this.controlSensitivity = this.baseControlSensitivity * activeNebulaEffect.controlModifier;
             this.maxVelocity = this.baseMaxVelocity * activeNebulaEffect.speedModifier;
-            
+
             // Apply visual effects (handled in draw)
             this.activeVisualEffect = activeNebulaEffect.visualEffect;
             this.effectIntensity = Math.min(1, (this.effectIntensity || 0) + 0.05); // Fade in effect
@@ -471,7 +397,7 @@ class Spaceship {
             // Reset to normal if not in nebula
             this.controlSensitivity = this.baseControlSensitivity;
             this.maxVelocity = this.baseMaxVelocity;
-            
+
             // Fade out any active effect
             if (this.effectIntensity > 0) {
                 this.effectIntensity -= 0.05;
@@ -481,45 +407,45 @@ class Spaceship {
                 }
             }
         }
-        
+
         // Normal movement code continues here
         // Track previous position for calculating velocity
         this.previousY = this.y;
-        
+
         // Simple obstacle avoidance logic with smoother, more realistic movement
         const nearestObstacle = this.findNearestObstacle(obstacles);
-        
+
         // Current center point of ship
         const shipCenter = this.y + this.height / 2;
-        
+
         // Default to a gentle oscillating movement when no obstacles
         if (!nearestObstacle) {
             // Natural oscillation using sine wave
             const screenCenter = this.canvas.height / 2;
-            
+
             // Only use natural movement if no immediate threats
             if (!this.isObstacleAhead(obstacles, 300)) {
                 // Combine very gradual return to center with gentle oscillation
                 const oscillation = Math.sin(this.time) * (this.canvas.height * 0.05); // 5% of screen height
                 this.targetY = screenCenter + oscillation;
-                
+
                 // Make the transition to this target extremely gradual
                 this.targetY = shipCenter * 0.98 + this.targetY * 0.02;
             }
         } else {
             // Calculate if we need to move up or down
             const obstacleCenter = nearestObstacle.y + nearestObstacle.size / 2;
-            
+
             // Distance to the obstacle
             const distance = nearestObstacle.x - (this.x + this.width);
-            
+
             // If obstacle is ahead and close enough to care about
             if (distance < 300 && distance > 0) {
                 // Calculate avoidance intensity based on distance
                 // Closer obstacles require more rapid avoidance
                 // Increase the minimum intensity to ensure ship can avoid obstacles
                 const avoidanceIntensity = Math.min(0.6, 150 / Math.max(50, distance)); // Increased intensity
-                
+
                 // Determine if ship should move up or down
                 if (obstacleCenter > shipCenter) {
                     // Move up - obstacle is below
@@ -532,23 +458,23 @@ class Spaceship {
                     // Apply smoothing based on distance
                     this.targetY = shipCenter * (1 - avoidanceIntensity) + targetY * avoidanceIntensity;
                 }
-                
+
                 // Keep target in bounds
                 this.targetY = Math.max(this.height/2, Math.min(this.canvas.height - this.height/2, this.targetY));
             }
         }
-        
+
         // Apply easing to movement toward target position
         const distToTarget = this.targetY - shipCenter;
-        
+
         // Velocity-based movement with inertia
         if (!this.velocity) this.velocity = 0;
-        
+
         // Apply different acceleration based on distance
         let acceleration = 0;
         // Increase acceleration slightly to ensure the ship can react in time
         const maxAcceleration = 0.015; // Increased from 0.008
-        
+
         if (Math.abs(distToTarget) > 100) {
             acceleration = maxAcceleration; // Maximum acceleration for larger distances
         } else if (Math.abs(distToTarget) > 50) {
@@ -558,21 +484,21 @@ class Spaceship {
         } else {
             acceleration = maxAcceleration * 0.2; // Minimal acceleration for fine adjustments
         }
-        
+
         // Apply acceleration in the right direction
         if (distToTarget > 0) {
             this.velocity += acceleration;
         } else if (distToTarget < 0) {
             this.velocity -= acceleration;
         }
-        
+
         // Apply damping (acts like friction/drag)
         // Reduce damping slightly to allow more movement
         this.velocity *= 0.97; // Changed from 0.95
-        
+
         // Apply velocity to position
         this.y += this.velocity;
-        
+
         // Keep ship in bounds
         if (this.y < 0) {
             this.y = 0;
@@ -582,30 +508,30 @@ class Spaceship {
             this.y = this.canvas.height - this.height;
             this.velocity = 0; // Stop movement when hitting boundary
         }
-        
+
         // Calculate vertical movement for thruster display
         this.verticalMovement = this.y - (this.previousY || this.y);
-        
+
         // Update thruster animation
         this.thrusterFlicker = (this.thrusterFlicker + 0.2) % (Math.PI * 2);
     }
-    
+
     findNearestObstacle(obstacles) {
         let nearest = null;
         let nearestDist = Infinity;
-        
+
         obstacles.forEach(obstacle => {
             const dist = obstacle.x - this.x;
-            
+
             // Only care about obstacles ahead of the ship
             if (dist > 0 && dist < nearestDist) {
-                
+
                 // Check if obstacle is in ship's path
                 const shipTop = this.y;
                 const shipBottom = this.y + this.height;
                 const obstacleTop = obstacle.y;
                 const obstacleBottom = obstacle.y + obstacle.size;
-                
+
                 if ((shipBottom >= obstacleTop && shipTop <= obstacleBottom) ||
                     dist < 300) { // Always avoid obstacles that are close
                     nearest = obstacle;
@@ -613,12 +539,157 @@ class Spaceship {
                 }
             }
         });
-        
+
         return nearest;
     }
-    
+
     draw(ctx) {
-        drawDock.drawPlayer(ctx, this.x, this.y + this.height / 2, this.width, this.time);
+        // Save context for rotation when out of fuel
+        ctx.save();
+
+        const centerY = this.y + this.height / 2;
+        const centerX = this.x + this.width / 2;
+
+        // Apply rotation when out of fuel
+        if (this.outOfFuel) {
+            ctx.translate(centerX, centerY);
+            ctx.rotate(this.rotationWhenOutOfFuel);
+            ctx.translate(-centerX, -centerY);
+        }
+
+        // Only draw thruster if not out of fuel
+        if (!this.outOfFuel && !this.moored) {
+            // Draw main thruster flame with flicker effect
+            const flickerAmount = (Math.sin(this.thrusterFlicker) + 1) * 0.5; // 0 to 1
+            const thrusterLength = 20 * (0.8 + flickerAmount * 0.4);
+
+            // Main engine glow
+            const glowGradient = ctx.createRadialGradient(
+                this.x - 10, centerY, 0,
+                this.x - 10, centerY, 40
+            );
+            glowGradient.addColorStop(0, 'rgba(255, 100, 0, 0.4)');
+            glowGradient.addColorStop(1, 'rgba(255, 100, 0, 0)');
+
+            ctx.fillStyle = glowGradient;
+            ctx.beginPath();
+            ctx.arc(this.x - 10, centerY, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Main engine flame
+            ctx.fillStyle = 'rgba(255, 200, 0, 0.8)';
+            ctx.beginPath();
+            ctx.moveTo(this.x - 5, centerY - 5);
+            ctx.lineTo(this.x - 5 - thrusterLength, centerY);
+            ctx.lineTo(this.x - 5, centerY + 5);
+            ctx.closePath();
+            ctx.fill();
+
+            // Draw directional thrusters when moving vertically
+            if (this.verticalMovement !== undefined) {
+                // Moving up - bottom thrusters active
+                if (this.verticalMovement < -0.5) {
+                    // Bottom thruster
+                    const bottomThrusterIntensity = Math.min(1, Math.abs(this.verticalMovement) / 3);
+                    const bottomThrusterGradient = ctx.createRadialGradient(
+                        this.x + this.width * 0.5, this.y + this.height, 0,
+                        this.x + this.width * 0.5, this.y + this.height, 15 * bottomThrusterIntensity
+                    );
+                    bottomThrusterGradient.addColorStop(0, 'rgba(100, 200, 255, 0.8)');
+                    bottomThrusterGradient.addColorStop(1, 'rgba(100, 200, 255, 0)');
+
+                    ctx.fillStyle = bottomThrusterGradient;
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width * 0.5, this.y + this.height, 15 * bottomThrusterIntensity, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Bottom thruster flame
+                    ctx.fillStyle = 'rgba(150, 220, 255, 0.6)';
+                    ctx.beginPath();
+                    ctx.moveTo(this.x + this.width * 0.5 - 5, this.y + this.height);
+                    ctx.lineTo(this.x + this.width * 0.5, this.y + this.height + 10 * bottomThrusterIntensity);
+                    ctx.lineTo(this.x + this.width * 0.5 + 5, this.y + this.height);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Moving down - top thrusters active
+                if (this.verticalMovement > 0.5) {
+                    // Top thruster
+                    const topThrusterIntensity = Math.min(1, Math.abs(this.verticalMovement) / 3);
+                    const topThrusterGradient = ctx.createRadialGradient(
+                        this.x + this.width * 0.5, this.y, 0,
+                        this.x + this.width * 0.5, this.y, 15 * topThrusterIntensity
+                    );
+                    topThrusterGradient.addColorStop(0, 'rgba(100, 200, 255, 0.8)');
+                    topThrusterGradient.addColorStop(1, 'rgba(100, 200, 255, 0)');
+
+                    ctx.fillStyle = topThrusterGradient;
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width * 0.5, this.y, 15 * topThrusterIntensity, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Top thruster flame
+                    ctx.fillStyle = 'rgba(150, 220, 255, 0.6)';
+                    ctx.beginPath();
+                    ctx.moveTo(this.x + this.width * 0.5 - 5, this.y);
+                    ctx.lineTo(this.x + this.width * 0.5, this.y - 10 * topThrusterIntensity);
+                    ctx.lineTo(this.x + this.width * 0.5 + 5, this.y);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Draw the ship image if loaded, otherwise fallback to the original drawing
+        if (this.imageLoaded) {
+            ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
+        } else {
+            // Fallback to the original drawing code
+            this.drawFallbackShip(ctx, centerY);
+        }
+
+        // Draw an "Out of Fuel" indicator if applicable
+        if (this.outOfFuel) {
+            ctx.fillStyle = 'rgba(255, 50, 50, 0.7)';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('OUT OF FUEL', centerX, this.y - 10);
+        }
+
+        // Restore context
+        ctx.restore();
+    }
+
+    // Fallback drawing method if image fails to load
+    drawFallbackShip(ctx, centerY) {
+        // Main hull
+        ctx.fillStyle = this.metalColor;
+
+        // Hull shape
+        ctx.beginPath();
+        ctx.moveTo(this.x + this.width, centerY);
+        ctx.lineTo(this.x + this.width * 0.7, centerY - this.height / 2);
+        ctx.lineTo(this.x, centerY - this.height / 2);
+        ctx.lineTo(this.x - 5, centerY);
+        ctx.lineTo(this.x, centerY + this.height / 2);
+        ctx.lineTo(this.x + this.width * 0.7, centerY + this.height / 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cockpit window
+        ctx.fillStyle = this.windowColor;
+        ctx.beginPath();
+        ctx.ellipse(
+            this.x + this.width * 0.6,
+            centerY,
+            this.width * 0.25,
+            this.height * 0.3,
+            0,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
     }
 
     // Add a helper method to detect if any obstacle is directly ahead
@@ -630,7 +701,7 @@ class Spaceship {
                 const shipBottom = this.y + this.height;
                 const obstacleTop = obstacle.y;
                 const obstacleBottom = obstacle.y + obstacle.size;
-                
+
                 // Check if obstacle is in ship's vertical path
                 if (shipBottom >= obstacleTop && shipTop <= obstacleBottom) {
                     return true;
@@ -2626,208 +2697,7 @@ class NebulaCloud extends Obstacle {
     }
 }
 
-// FriendlyShip class
-class FriendlyShip {
-    constructor(x, y, canvas, greetingMessage) {
-        this.x = x;
-        this.y = y;
-        this.width = 80;
-        this.height = 40;
-        this.canvas = canvas;
-        this.greetingMessage = greetingMessage;
-        
-        // Ship state: 'approaching', 'alongside', 'departing', 'departed'
-        this.state = 'approaching';
-        this.stateTimer = 0;
-        this.stayDuration = 20 * 60; // 20 seconds at 60fps
-        
-        // Movement properties
-        this.approachSpeed = 3;
-        this.departSpeed = 2;
-        this.targetY = y;
-        
-        // Visual properties
-        this.color = `hsl(${Math.random() * 360}, 70%, 50%)`;
-        this.accentColor = `hsl(${Math.random() * 360}, 70%, 70%)`;
-        this.thrusterFlicker = 0;
-        
-        // Dialogue properties
-        this.dialogueOpacity = 0;
-    }
-    
-    update(playerShip) {
-        // Update position based on state
-        switch(this.state) {
-            case 'approaching':
-                // Move toward player ship
-                this.x += this.approachSpeed;
-                
-                // Adjust vertical position to match player with slight offset
-                this.targetY = playerShip.y - 20;
-                this.y += (this.targetY - this.y) * 0.05;
-                
-                // Once we reach the player, switch to alongside state
-                if (this.x > playerShip.x + 100) {
-                    this.state = 'alongside';
-                    this.stateTimer = 0;
-                }
-                
-                // Fade in dialogue
-                this.dialogueOpacity = Math.min(1, this.dialogueOpacity + 0.02);
-                break;
-                
-            case 'alongside':
-                // Stay alongside player for a while
-                this.stateTimer++;
-                
-                // Match player's vertical movement
-                this.targetY = playerShip.y - 20;
-                this.y += (this.targetY - this.y) * 0.1;
-                
-                // After stay duration, start departing
-                if (this.stateTimer >= this.stayDuration) {
-                    this.state = 'departing';
-                }
-                break;
-                
-            case 'departing':
-                // Move away
-                this.x += this.departSpeed;
-                this.y -= 1; // Gradually move upward as it leaves
-                
-                // Fade out dialogue
-                this.dialogueOpacity = Math.max(0, this.dialogueOpacity - 0.05);
-                
-                // Once off screen, mark as departed
-                if (this.x > this.canvas.width + 100) {
-                    this.state = 'departed';
-                }
-                break;
-        }
-        
-        // Animate thruster flicker
-        this.thrusterFlicker = Math.random();
-    }
-    
-    draw(ctx) {
-        // Save context
-        ctx.save();
-        
-        // Draw ship body
-        ctx.fillStyle = this.color;
-        ctx.beginPath();
-        ctx.moveTo(this.x, this.y + this.height/2); // Left middle
-        ctx.lineTo(this.x + this.width * 0.8, this.y); // Top right
-        ctx.lineTo(this.x + this.width, this.y + this.height/2); // Right middle
-        ctx.lineTo(this.x + this.width * 0.8, this.y + this.height); // Bottom right
-        ctx.closePath();
-        ctx.fill();
-        
-        // Draw cockpit
-        ctx.fillStyle = this.accentColor;
-        ctx.beginPath();
-        ctx.ellipse(
-            this.x + this.width * 0.6, 
-            this.y + this.height/2, 
-            this.width * 0.2, 
-            this.height * 0.3, 
-            0, 0, Math.PI * 2
-        );
-        ctx.fill();
-        
-        // Draw thruster flame
-        if (this.state !== 'alongside') {
-            const flameLength = this.width * 0.3 * (0.7 + this.thrusterFlicker * 0.3);
-            const gradient = ctx.createLinearGradient(
-                this.x, this.y + this.height/2,
-                this.x - flameLength, this.y + this.height/2
-            );
-            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
-            gradient.addColorStop(0.2, 'rgba(255, 200, 50, 0.8)');
-            gradient.addColorStop(1, 'rgba(255, 50, 0, 0)');
-            
-            ctx.fillStyle = gradient;
-            ctx.beginPath();
-            ctx.moveTo(this.x, this.y + this.height * 0.3); // Top of engine
-            ctx.lineTo(this.x - flameLength, this.y + this.height/2); // Tip of flame
-            ctx.lineTo(this.x, this.y + this.height * 0.7); // Bottom of engine
-            ctx.closePath();
-            ctx.fill();
-        }
-        
-        // Draw speech bubble if not departing
-        if (this.dialogueOpacity > 0.1) {
-            this.drawSpeechBubble(ctx);
-        }
-        
-        // Restore context
-        ctx.restore();
-    }
-    
-    drawSpeechBubble(ctx) {
-        // Set text properties
-        ctx.font = '14px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = `rgba(255, 255, 255, ${this.dialogueOpacity * 0.9})`;
-        ctx.strokeStyle = `rgba(100, 100, 100, ${this.dialogueOpacity * 0.8})`;
-        ctx.lineWidth = 2;
-        
-        // Measure text
-        const maxWidth = 200;
-        const lineHeight = 20;
-        const words = this.greetingMessage.split(' ');
-        let lines = [];
-        let currentLine = words[0];
-        
-        // Split text into lines
-        for (let i = 1; i < words.length; i++) {
-            const word = words[i];
-            const testLine = currentLine + " " + word;
-            const metrics = ctx.measureText(testLine);
-            if (metrics.width > maxWidth) {
-                lines.push(currentLine);
-                currentLine = word;
-            } else {
-                currentLine = testLine;
-            }
-        }
-        lines.push(currentLine);
-        
-        // Calculate bubble dimensions
-        const padding = 10;
-        const bubbleWidth = maxWidth + padding * 2;
-        const bubbleHeight = lines.length * lineHeight + padding * 2;
-        const bubbleX = this.x + this.width/2 - bubbleWidth/2;
-        const bubbleY = this.y - bubbleHeight - 20;
-        
-        // Draw bubble
-        ctx.beginPath();
-        ctx.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, 10);
-        ctx.fill();
-        ctx.stroke();
-        
-        // Draw pointer
-        ctx.beginPath();
-        ctx.moveTo(this.x + this.width/2 - 10, bubbleY + bubbleHeight);
-        ctx.lineTo(this.x + this.width/2, bubbleY + bubbleHeight + 10);
-        ctx.lineTo(this.x + this.width/2 + 10, bubbleY + bubbleHeight);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        
-        // Draw text
-        ctx.fillStyle = `rgba(0, 0, 0, ${this.dialogueOpacity})`;
-        for (let i = 0; i < lines.length; i++) {
-            ctx.fillText(
-                lines[i], 
-                this.x + this.width/2, 
-                bubbleY + padding + i * lineHeight + 14
-            );
-        }
-    }
-}
 
-// SpacePet class
 class SpacePet {
     constructor(spaceship) {
         this.owner = spaceship;
