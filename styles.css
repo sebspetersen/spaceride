@@ -1,59 +1,45 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+* {box-sizing:border-box}
+[hidden]{display:none!important}
+body {margin:0;background:black;color:#c4e7ff;font:15px/1.35 Consolas,monospace;color-scheme:dark}
+canvas {position:fixed;inset:0;pointer-events:none}
+main {position:relative}
+#planner {display:grid;place-items:center;min-height:100svh;padding:30px 4vw 68px 47vw}
+#plan,#hud {width:min(100%,410px);padding:17px 22px;background:repeating-linear-gradient(0deg,#082844cc 0 2px,#09233ac9 2px 4px);border-block:1px solid #8ccfff;text-shadow:0 0 8px #61b4ff66}
+#plan {box-shadow:inset 14px 0 28px -22px #75caff}
+.row,.sound {display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1 {font:normal 26px Consolas,monospace;margin:0;letter-spacing:2px}
+p {margin:12px 0 18px;font:15px/1.45 Arial,sans-serif;color:#c5dbea}
+#status,#arrival,#phase {color:#98f5c2}
+input,button {border:0;border-bottom:1px solid #5594b7;background:#031524b8;color:inherit;font:inherit;padding:8px;min-width:0}
+input:not([type=range]) {width:100%;margin-top:5px}
+input::placeholder {color:#93adc0}
+button {cursor:pointer}
+button:hover,button[aria-pressed=true] {background:#23557c;color:white;border-color:white}
+:focus-visible {outline:2px solid #fff;outline-offset:2px}
+.fields,.presets {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.presets {margin:15px 0}
+.presets button {padding:8px 0}
+.fields input {font-size:19px}
+small,.summary,.micro {font-size:13px}
+.summary {margin:14px 0}
+.launch,#resume {width:100%;background:#a6d9fc;color:#071825;font-weight:bold}
+#resume {margin-bottom:13px;background:#a0f4c7}
+.launch:hover,#resume:hover {background:white}
+.sound {position:fixed;bottom:0;left:0;padding:8px;background:#000d;font-size:13px}
+#sos {color:#ffcb86;border:1px solid #dda358}
+#volumeSlider {width:80px;padding:0;accent-color:lightsteelblue}
+#hud {margin:auto;position:relative;top:14px;text-align:center;width:min(330px,94vw);padding:12px}
+#objective {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#clock {font-size:38px}
+#fuel {width:100%;height:8px;accent-color:#86c5f3}
+.commands button {flex:1}
+@media(max-width:760px){
+ #planner {padding:180px 10px 150px;align-items:start}
+ #plan {padding:12px;font-size:14px}
+ p {font-size:14px;margin:8px 0}
+ .sound {gap:4px;padding:6px;font-size:12px}
+ #volumeSlider {width:55px}
+ .presets {margin:10px 0}
+ .summary {margin:10px 0}
+ body:has(#planner:not([hidden])) #gameCanvas {position:absolute}
 }
-
-body {
-    background-color: #000;
-    color: #fff;
-    font-family: 'Arial', sans-serif;
-    overflow: hidden;
-}
-
-.container {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
-}
-
-canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.controls {
-    position: absolute;
-    bottom: 20px;
-    left: 20px;
-    background-color: rgba(0, 0, 0, 0.5);
-    padding: 10px;
-    border-radius: 5px;
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-.volume-control {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-input[type="range"] {
-    accent-color: #5d8aa8;
-}
-
-button {
-    background-color: #5d8aa8;
-    color: white;
-    border: none;
-    padding: 5px 10px;
-    border-radius: 3px;
-    cursor: pointer;
-}
-
-button:hover {
-    background-color: #4a7a9d;
-} 

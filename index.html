@@ -1,29 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Space Ambient - Study Visualizer</title>
-    <link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07131f">
+  <title>Spaceride · Pomodoro timer</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
-        <canvas id="gameCanvas"></canvas>
-        
-        <div class="controls">
-            <div class="volume-control">
-                <label for="volumeSlider">Volume:</label>
-                <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.5">
-            </div>
-            <button id="toggleAudio">Mute</button>
+  <canvas id="gameCanvas" aria-hidden="true"></canvas>
+  <main>
+    <div id="planner">
+      <form id="plan" style="opacity:0" inert>
+        <div class="row"><h1>Spaceride</h1><span id="status">Docking…</span></div>
+        <p>A Pomodoro timer in space. Fly while you focus, refuel on breaks and pause to return to the station.</p>
+        <button id="resume" type="button" hidden></button>
+        <label for="task" class="micro">Mission objective</label>
+        <input id="task" maxlength="90" placeholder="What are you working on?" autocomplete="off">
+        <div class="presets" role="group" aria-label="Timer presets">
+          <button type="button" data-time="15,3">Sprint</button>
+          <button type="button" data-time="25,5">Classic</button>
+          <button type="button" data-time="50,10">Deep work</button>
         </div>
+        <div class="fields">
+          <label>Focus <small>min</small><input type="number" id="focus" required min="1" max="120" value="25"></label>
+          <label>Break <small>min</small><input type="number" id="rest" required min="1" max="60" value="5"></label>
+          <label>Rounds<input type="number" id="rounds" required min="1" max="12" value="4"></label>
+        </div>
+        <div class="row summary"><span id="total"></span><span id="arrival"></span></div>
+        <button class="launch" id="launch">Undock &amp; focus</button>
+      </form>
     </div>
-    
-    <audio id="ambientSound" loop>
-        <source src="ambient.mp3" type="audio/mpeg">
-        Your browser does not support the audio element.
-    </audio>
-    
-    <script src="script.js"></script>
+    <section class="glass" id="hud" hidden aria-label="Flight controls">
+      <div class="row micro" aria-live="polite"><span id="phase"></span><span id="round"></span></div>
+      <div id="objective"></div>
+      <div id="clock" role="timer"></div>
+      <div id="gauge"><div class="row micro"><span id="tip"></span><span id="level"></span></div>
+      <progress id="fuel" aria-label="Fuel" max="100"></progress></div>
+      <div class="row commands"><button id="pause">Pause</button><button id="skip">Skip</button><button id="return">Dock</button></div>
+    </section>
+  </main>
+  <canvas id="radio" aria-hidden="true"></canvas>
+  <div class="sound"><button id="sos" title="Call a friendly alien">SOS</button><button id="petToggle" hidden>Pet</button>
+    <button id="toggleAudio">Sound off</button>
+    <input type="range" id="volumeSlider" aria-label="Ambient volume" min="0" max="1" step="0.01" value="0.5">
+  </div>
+  <script src="timer.js"></script>
+  <script src="station.js"></script>
+  <script src="console.js"></script>
+  <script src="audio.js"></script>
+  <script src="script.js"></script>
+  <script src="encounters.js"></script>
+  <script src="visitors.js"></script>
+  <script src="mission.js"></script>
 </body>
-</html> 
+</html>
